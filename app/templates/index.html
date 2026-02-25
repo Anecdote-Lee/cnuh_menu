@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>충남대병원 직원식당 메뉴</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        cnuh: {
+                            50: '#f0f9f4',
+                            100: '#dcf2e6',
+                            200: '#bce4cf',
+                            300: '#8ecfad',
+                            400: '#59b285',
+                            500: '#369668',
+                            600: '#267853',
+                            700: '#206044',
+                            800: '#1b4e39',
+                            900: '#184030',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Noto Sans KR', sans-serif; }
+        .meal-card { transition: transform 0.2s, box-shadow 0.2s; }
+        .meal-card:active { transform: scale(0.98); }
+        .tab-active { border-bottom: 2px solid; font-weight: 600; }
+    </style>
+</head>
+<body class="bg-slate-50 min-h-screen text-slate-800 antialiased">
+    <div class="max-w-lg mx-auto pb-24">
+        <header class="bg-cnuh-600 text-white sticky top-0 z-10 shadow-md">
+            <div class="px-4 py-4">
+                <h1 class="text-cnuh-100 font-bold tracking-tight">충남대병원 직원식당 메뉴</h1>
+                <p class="text-white text-2xl font-bold mt-1" id="subtitle">오늘의 식단</p>
+            </div>
+            <!-- 뷰 전환: 일별 / 주간 / 월간 -->
+            <div class="px-4 flex border-b border-cnuh-500">
+                <button type="button" id="tab-day" class="tab-btn flex-1 py-2.5 text-sm tab-active border-cnuh-300">일별</button>
+                <button type="button" id="tab-week" class="tab-btn flex-1 py-2.5 text-sm">주간</button>
+                <button type="button" id="tab-month" class="tab-btn flex-1 py-2.5 text-sm">월간</button>
+            </div>
+            <!-- 일별용 날짜 버튼 -->
+            <div id="day-date-bar" class="px-4 pb-3 pt-2 flex gap-2 overflow-x-auto hide-scrollbar">
+                <button type="button" data-offset="-2" class="date-btn flex-shrink-0 px-3 py-2 rounded-lg text-sm bg-white/15 font-medium">그저께</button>
+                <button type="button" data-offset="-1" class="date-btn flex-shrink-0 px-3 py-2 rounded-lg text-sm bg-white/15 font-medium">어제</button>
+                <button type="button" data-offset="0" class="date-btn flex-shrink-0 px-3 py-2 rounded-lg text-sm bg-white font-medium text-cnuh-700 shadow">오늘</button>
+                <button type="button" data-offset="1" class="date-btn flex-shrink-0 px-3 py-2 rounded-lg text-sm bg-white/15 font-medium">내일</button>
+                <button type="button" data-offset="2" class="date-btn flex-shrink-0 px-3 py-2 rounded-lg text-sm bg-white/15 font-medium">모레</button>
+            </div>
+            <!-- 주간용 주 선택 -->
+            <div id="week-date-bar" class="px-4 pb-3 pt-2 hidden">
+                <button type="button" id="week-prev" class="text-sm bg-white/15 px-3 py-2 rounded-lg">← 이전 주</button>
+                <span id="week-range" class="mx-2 text-base font-semibold text-white"></span>
+                <button type="button" id="week-next" class="text-sm bg-white/15 px-3 py-2 rounded-lg">다음 주 →</button>
+            </div>
+            <!-- 월간용 월 선택 -->
+            <div id="month-date-bar" class="px-4 pb-3 pt-2 hidden">
+                <button type="button" id="month-prev" class="text-sm bg-white/15 px-3 py-2 rounded-lg">←</button>
+                <span id="month-label" class="mx-3 text-sm font-medium">2026년 2월</span>
+                <button type="button" id="month-next" class="text-sm bg-white/15 px-3 py-2 rounded-lg">→</button>
+            </div>
+        </header>
+
+        <main class="px-4 pt-4">
+            <div id="loading" class="text-center py-12 text-slate-500">
+                <p>식단을 불러오는 중...</p>
+            </div>
+
+            <!-- 일별 뷰 -->
+            <div id="view-day" class="hidden space-y-4">
+                <section id="section-breakfast" class="meal-card rounded-2xl bg-white shadow-sm border border-slate-100 overflow-hidden">
+                    <div class="bg-amber-50 border-b border-amber-100 px-4 py-3">
+                        <h2 class="font-semibold text-amber-800 flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-amber-500"></span> 조식
+                        </h2>
+                        <div class="text-amber-700/90 text-xs mt-1.5 space-y-1">
+                            <p><span class="font-medium text-amber-800">본관</span> 07:30~09:00</p>
+                            <p><span class="font-medium text-amber-800">재활센터</span> 운영 x</p>
+                        </div>
+                    </div>
+                    <div class="p-4">
+                        <ul id="list-breakfast" class="space-y-2 text-slate-700"></ul>
+                        <p id="empty-breakfast" class="text-slate-400 text-sm hidden">등록된 메뉴가 없습니다.</p>
+                    </div>
+                </section>
+                <section id="section-lunch" class="meal-card rounded-2xl bg-white shadow-sm border border-slate-100 overflow-hidden">
+                    <div class="bg-emerald-50 border-b border-emerald-100 px-4 py-3">
+                        <h2 class="font-semibold text-emerald-800 flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-emerald-500"></span> 중식
+                        </h2>
+                        <div class="text-emerald-700/90 text-xs mt-1.5 space-y-1">
+                            <p><span class="font-medium text-emerald-800">본관</span> 평일 11:20~14:30, 주말/공휴일 11:30~14:00</p>
+                            <p><span class="font-medium text-emerald-800">재활센터</span> 평일·주말 11:50~14:00</p>
+                        </div>
+                    </div>
+                    <div class="p-4">
+                        <ul id="list-lunch" class="space-y-2 text-slate-700"></ul>
+                        <p id="empty-lunch" class="text-slate-400 text-sm hidden">등록된 메뉴가 없습니다.</p>
+                    </div>
+                </section>
+                <section id="section-dinner" class="meal-card rounded-2xl bg-white shadow-sm border border-slate-100 overflow-hidden">
+                    <div class="bg-indigo-50 border-b border-indigo-100 px-4 py-3">
+                        <h2 class="font-semibold text-indigo-800 flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-indigo-500"></span> 석식
+                        </h2>
+                        <div class="text-indigo-700/90 text-xs mt-1.5 space-y-1">
+                            <p><span class="font-medium text-indigo-800">본관</span> 17:30~19:30</p>
+                            <p><span class="font-medium text-indigo-800">재활센터</span> 17:30~18:30</p>
+                        </div>
+                    </div>
+                    <div class="p-4">
+                        <ul id="list-dinner" class="space-y-2 text-slate-700"></ul>
+                        <p id="empty-dinner" class="text-slate-400 text-sm hidden">등록된 메뉴가 없습니다.</p>
+                    </div>
+                </section>
+                <section id="section-salad" class="meal-card rounded-2xl bg-white shadow-sm border border-slate-100 overflow-hidden hidden">
+                    <div class="bg-teal-50 border-b border-teal-100 px-4 py-3">
+                        <h2 class="font-semibold text-teal-800 flex items-center gap-2">
+                            <span class="text-lg">🥗</span> 샐러드도시락(중식)
+                        </h2>
+                    </div>
+                    <div class="p-4">
+                        <ul id="list-salad" class="space-y-2 text-slate-700"></ul>
+                        <p id="empty-salad" class="text-slate-400 text-sm hidden">등록된 메뉴가 없습니다.</p>
+                    </div>
+                </section>
+            </div>
+
+            <!-- 주간 뷰 -->
+            <div id="view-week" class="hidden space-y-3">
+                <div id="week-days" class="space-y-3"></div>
+            </div>
+
+            <!-- 월간 뷰 (이미지 목록) -->
+            <div id="view-month" class="hidden">
+                <div id="month-images" class="grid gap-3"></div>
+                <p id="month-empty" class="text-slate-400 text-sm py-8 text-center hidden">해당 월 식단표 이미지가 없습니다.</p>
+            </div>
+
+            <!-- 샐러드 도시락 안내 (일별에서만 표시) -->
+            <section id="section-salad-notice" class="mt-6 rounded-2xl bg-teal-50/80 border border-teal-100 overflow-hidden p-4 text-sm text-slate-600">
+                <h3 class="font-semibold text-teal-800 mb-3">샐러드 도시락 안내</h3>
+                <ul id="salad-notice-list" class="space-y-2.5 leading-relaxed list-none pl-0"></ul>
+            </section>
+
+            <div id="error" class="hidden text-center py-12">
+                <p class="text-red-600 font-medium">식단을 불러오지 못했습니다.</p>
+                <button type="button" id="retry-btn" class="mt-3 px-4 py-2 bg-cnuh-600 text-white rounded-lg text-sm font-medium">다시 시도</button>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        const API_BASE = '';
+        const mealIds = ['breakfast', 'lunch', 'dinner', 'salad'];
+        const CATEGORY_EMOJI = {
+            '밥': '🍚', '국': '🍲', '반찬': '🥢', '후식': '🍎', '김치': '🥬', '메뉴': '🍽️'
+        };
+        function categoryEmoji(cat) {
+            return CATEGORY_EMOJI[cat] || '🍽️';
+        }
+
+        function formatDate(d) {
+            const y = d.getFullYear();
+            const m = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            const week = ['일','월','화','수','목','금','토'][d.getDay()];
+            return { dateStr: `${y}-${m}-${day}`, label: `${m}/${day} (${week})` };
+        }
+
+        function getTargetDate(offsetDays) {
+            const d = new Date();
+            d.setDate(d.getDate() + offsetDays);
+            return d;
+        }
+
+        let currentOffset = 0;
+        let currentView = 'day';
+        let weekStartOffset = 0;
+        let monthViewYear = new Date().getFullYear();
+        let monthViewMonth = new Date().getMonth() + 1;
+
+        function renderMenu(mealType, menu, listId, emptyId) {
+            const listEl = document.getElementById(listId || `list-${mealType}`);
+            const emptyEl = document.getElementById(emptyId || `empty-${mealType}`);
+            if (!listEl) return;
+            listEl.innerHTML = '';
+            if (!menu || !menu.items || menu.items.length === 0) {
+                if (emptyEl) emptyEl.classList.remove('hidden');
+                return;
+            }
+            if (emptyEl) emptyEl.classList.add('hidden');
+            const byCategory = {};
+            menu.items.forEach(item => {
+                const cat = item.category || '메뉴';
+                if (!byCategory[cat]) byCategory[cat] = [];
+                byCategory[cat].push(item.name);
+            });
+            const emojiFor = (c) => (mealType === 'salad' ? '🥗' : categoryEmoji(c));
+            Object.entries(byCategory).forEach(([cat, names]) => {
+                const li = document.createElement('li');
+                li.className = 'flex gap-2 items-start';
+                li.innerHTML = `<span class="text-slate-400 text-sm font-medium min-w-[2rem]" title="${cat}">${emojiFor(cat)}</span><span>${names.join(', ')}</span>`;
+                listEl.appendChild(li);
+            });
+        }
+
+        async function loadDay(targetDate) {
+            const { dateStr, label } = formatDate(targetDate);
+            document.getElementById('subtitle').textContent = label + ' 식단';
+            document.getElementById('loading').classList.remove('hidden');
+            document.getElementById('view-day').classList.add('hidden');
+            document.getElementById('view-week').classList.add('hidden');
+            document.getElementById('view-month').classList.add('hidden');
+            document.getElementById('error').classList.add('hidden');
+
+            try {
+                const res = await fetch(`${API_BASE}/api/menus/day?target_date=${dateStr}`);
+                if (!res.ok) throw new Error('Failed to load');
+                const data = await res.json();
+                renderMenu('breakfast', data.breakfast);
+                renderMenu('lunch', data.lunch);
+                renderMenu('dinner', data.dinner);
+                const sectionSalad = document.getElementById('section-salad');
+                if (data.salad && data.salad.items && data.salad.items.length > 0) {
+                    sectionSalad.classList.remove('hidden');
+                    renderMenu('salad', data.salad);
+                } else {
+                    sectionSalad.classList.add('hidden');
+                }
+                document.getElementById('loading').classList.add('hidden');
+                document.getElementById('view-day').classList.remove('hidden');
+            } catch (e) {
+                document.getElementById('loading').classList.add('hidden');
+                document.getElementById('error').classList.remove('hidden');
+                console.error(e);
+            }
+        }
+
+        function setActiveDateButton(offset) {
+            document.querySelectorAll('.date-btn').forEach(btn => {
+                const o = parseInt(btn.dataset.offset, 10);
+                btn.classList.remove('bg-white', 'text-cnuh-700', 'shadow');
+                btn.classList.add('bg-white/15');
+                if (o === offset) {
+                    btn.classList.remove('bg-white/15');
+                    btn.classList.add('bg-white', 'text-cnuh-700', 'shadow');
+                }
+            });
+        }
+
+        async function loadWeek() {
+            const start = new Date();
+            start.setDate(start.getDate() + weekStartOffset * 7);
+            const fromStr = formatDate(start).dateStr;
+            document.getElementById('subtitle').textContent = '주간 식단';
+            document.getElementById('loading').classList.remove('hidden');
+            document.getElementById('view-day').classList.add('hidden');
+            document.getElementById('view-week').classList.add('hidden');
+            document.getElementById('view-month').classList.add('hidden');
+            document.getElementById('error').classList.add('hidden');
+
+            try {
+                const res = await fetch(`${API_BASE}/api/menus/week?from_date=${fromStr}`);
+                if (!res.ok) throw new Error('Failed to load');
+                const days = await res.json();
+                const startDate = new Date(start);
+                const endDate = new Date(start);
+                endDate.setDate(endDate.getDate() + 6);
+                document.getElementById('week-range').textContent =
+                    `${startDate.getMonth()+1}/${startDate.getDate()} ~ ${endDate.getMonth()+1}/${endDate.getDate()}`;
+
+                const container = document.getElementById('week-days');
+                container.innerHTML = '';
+                const mealLabels = [
+                    { key: 'breakfast', label: '조식', bg: 'bg-amber-50', border: 'border-amber-100', text: 'text-amber-800' },
+                    { key: 'lunch', label: '중식', bg: 'bg-emerald-50', border: 'border-emerald-100', text: 'text-emerald-800' },
+                    { key: 'dinner', label: '석식', bg: 'bg-indigo-50', border: 'border-indigo-100', text: 'text-indigo-800' },
+                    { key: 'salad', label: '샐러드', bg: 'bg-teal-50', border: 'border-teal-100', text: 'text-teal-800' }
+                ];
+                days.forEach((dayData, i) => {
+                    const d = new Date(dayData.menu_date);
+                    const card = document.createElement('div');
+                    card.className = 'rounded-2xl bg-white shadow-sm border border-slate-100 overflow-hidden';
+                    let html = `<div class="px-4 py-2.5 bg-slate-100 text-slate-700 font-semibold text-base">${d.getMonth()+1}/${d.getDate()} (${['일','월','화','수','목','금','토'][d.getDay()]})</div>`;
+                    mealLabels.forEach(({ key, label, bg, border, text }) => {
+                        const menu = dayData[key];
+                        const items = menu && menu.items && menu.items.length ? menu.items.map(it => it.name).join(', ') : '-';
+                        html += `<div class="px-4 py-2 border-t border-slate-100"><span class="text-xs font-medium ${text}">${label}</span><p class="text-sm text-slate-600 mt-0.5">${items}</p></div>`;
+                    });
+                    card.innerHTML = html;
+                    container.appendChild(card);
+                });
+                document.getElementById('loading').classList.add('hidden');
+                document.getElementById('view-week').classList.remove('hidden');
+            } catch (e) {
+                document.getElementById('loading').classList.add('hidden');
+                document.getElementById('error').classList.remove('hidden');
+                console.error(e);
+            }
+        }
+
+        async function loadMonth() {
+            document.getElementById('subtitle').textContent = `${monthViewYear}년 ${monthViewMonth}월 식단표`;
+            document.getElementById('month-label').textContent = `${monthViewYear}년 ${monthViewMonth}월`;
+            document.getElementById('loading').classList.remove('hidden');
+            document.getElementById('view-day').classList.add('hidden');
+            document.getElementById('view-week').classList.add('hidden');
+            document.getElementById('view-month').classList.add('hidden');
+            document.getElementById('error').classList.add('hidden');
+
+            try {
+                const res = await fetch(`${API_BASE}/api/menus/images?year=${monthViewYear}&month=${monthViewMonth}`);
+                if (!res.ok) throw new Error('Failed to load');
+                const images = await res.json();
+                const container = document.getElementById('month-images');
+                const emptyEl = document.getElementById('month-empty');
+                container.innerHTML = '';
+                if (!images || images.length === 0) {
+                    emptyEl.classList.remove('hidden');
+                } else {
+                    emptyEl.classList.add('hidden');
+                    images.forEach(img => {
+                        const a = document.createElement('a');
+                        a.href = `${API_BASE}/api/menus/images/${img.id}/file`;
+                        a.target = '_blank';
+                        a.rel = 'noopener';
+                        a.className = 'block rounded-xl overflow-hidden border border-slate-200 shadow-sm';
+                        a.innerHTML = `<img src="${API_BASE}/api/menus/images/${img.id}/file" alt="${img.file_name}" class="w-full h-auto object-contain bg-slate-50" loading="lazy" /><p class="p-2 text-center text-sm text-slate-500">${img.file_name}</p>`;
+                        container.appendChild(a);
+                    });
+                }
+                document.getElementById('loading').classList.add('hidden');
+                document.getElementById('view-month').classList.remove('hidden');
+            } catch (e) {
+                document.getElementById('loading').classList.add('hidden');
+                document.getElementById('error').classList.remove('hidden');
+                console.error(e);
+            }
+        }
+
+        function switchView(view) {
+            currentView = view;
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('tab-active', 'border-cnuh-300');
+            });
+            document.getElementById('tab-day').classList.toggle('tab-active', view === 'day');
+            document.getElementById('tab-day').classList.toggle('border-cnuh-300', view === 'day');
+            document.getElementById('tab-week').classList.toggle('tab-active', view === 'week');
+            document.getElementById('tab-week').classList.toggle('border-cnuh-300', view === 'week');
+            document.getElementById('tab-month').classList.toggle('tab-active', view === 'month');
+            document.getElementById('tab-month').classList.toggle('border-cnuh-300', view === 'month');
+
+            document.getElementById('day-date-bar').classList.toggle('hidden', view !== 'day');
+            document.getElementById('week-date-bar').classList.toggle('hidden', view !== 'week');
+            document.getElementById('month-date-bar').classList.toggle('hidden', view !== 'month');
+
+            const saladNotice = document.getElementById('section-salad-notice');
+            if (saladNotice) saladNotice.classList.toggle('hidden', view !== 'day');
+
+            if (view === 'day') loadDay(getTargetDate(currentOffset));
+            else if (view === 'week') loadWeek();
+            else loadMonth();
+        }
+
+        document.querySelectorAll('.date-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                currentOffset = parseInt(btn.dataset.offset, 10);
+                setActiveDateButton(currentOffset);
+                loadDay(getTargetDate(currentOffset));
+            });
+        });
+
+        document.getElementById('tab-day').addEventListener('click', () => switchView('day'));
+        document.getElementById('tab-week').addEventListener('click', () => switchView('week'));
+        document.getElementById('tab-month').addEventListener('click', () => switchView('month'));
+
+        document.getElementById('week-prev').addEventListener('click', () => { weekStartOffset--; loadWeek(); });
+        document.getElementById('week-next').addEventListener('click', () => { weekStartOffset++; loadWeek(); });
+
+        document.getElementById('month-prev').addEventListener('click', () => {
+            monthViewMonth--;
+            if (monthViewMonth < 1) { monthViewMonth = 12; monthViewYear--; }
+            loadMonth();
+        });
+        document.getElementById('month-next').addEventListener('click', () => {
+            monthViewMonth++;
+            if (monthViewMonth > 12) { monthViewMonth = 1; monthViewYear++; }
+            loadMonth();
+        });
+
+        document.getElementById('retry-btn').addEventListener('click', () => {
+            if (currentView === 'day') loadDay(getTargetDate(currentOffset));
+            else if (currentView === 'week') loadWeek();
+            else loadMonth();
+        });
+
+        const SALAD_NOTICE = '샐러드 도시락은 월~금요일 5일 주기, 고정메뉴로 제공되며, 평일 조식/석식, 주말/공휴일에는 제공하지 않습니다. 식단 구성은 식품 수급 상황에 따라 조정될 수 있습니다. 본관 직원식당 선착순 100명, 재활 직원식당 선착순 20명 제공이므로 도시락 소진 시 조기 마감될 수 있습니다. 샐러드도시락 개수는 당일 점심 식단 및 계절별 식수 차이에 따라 유동적으로 조정될 수 있습니다.';
+        (function renderSaladNotice() {
+            const el = document.getElementById('salad-notice-list');
+            if (!el) return;
+            const sentences = SALAD_NOTICE.split(/\.\s+/).map(s => s.trim()).filter(Boolean);
+            sentences.forEach(s => {
+                const li = document.createElement('li');
+                li.className = 'flex gap-2';
+                li.innerHTML = '<span class="text-teal-500 mt-0.5">·</span><span>' + (s.endsWith('.') ? s : s + '.') + '</span>';
+                el.appendChild(li);
+            });
+        })();
+
+        setActiveDateButton(0);
+        switchView('day');
+    </script>
+</body>
+</html>
